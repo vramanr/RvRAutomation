@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Report - {{ report.run_id }}</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --bg-card: #f9fafb;
+            --border: #e5e7eb;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+            --passed: #059669;
+            --passed-bg: #ecfdf5;
+            --failed: #dc2626;
+            --failed-bg: #fef2f2;
+            --error: #d97706;
+            --error-bg: #fffbeb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--text); line-height: 1.6; padding: 40px; max-width: 1100px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .meta { color: var(--text-muted); font-size: 14px; margin-bottom: 30px; }
+        .meta span { margin-right: 20px; }
+
+        .summary { display: flex; gap: 16px; margin-bottom: 30px; flex-wrap: wrap; }
+        .summary-box { flex: 1; min-width: 120px; padding: 20px; border-radius: 8px; text-align: center; border: 1px solid var(--border); background: var(--bg-card); }
+        .summary-box .number { font-size: 36px; font-weight: 800; }
+        .summary-box .label { font-size: 12px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px; }
+        .summary-box.passed .number { color: var(--passed); }
+        .summary-box.failed .number { color: var(--failed); }
+        .summary-box.error .number { color: var(--error); }
+
+        .overall-badge { display: inline-block; padding: 6px 16px; border-radius: 6px; font-weight: 700; font-size: 14px; text-transform: uppercase; }
+        .overall-badge.passed { background: var(--passed-bg); color: var(--passed); }
+        .overall-badge.failed { background: var(--failed-bg); color: var(--failed); }
+
+        .tc-card { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
+        .tc-header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--bg-card); font-weight: 600; }
+        .tc-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 4px; text-transform: uppercase; }
+        .tc-badge.passed { background: var(--passed-bg); color: var(--passed); }
+        .tc-badge.failed { background: var(--failed-bg); color: var(--failed); }
+        .tc-badge.error { background: var(--error-bg); color: var(--error); }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 10px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); background: var(--bg-card); border-bottom: 1px solid var(--border); }
+        td { padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        tr:last-child td { border-bottom: none; }
+
+        .status-pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .status-pill.passed { background: var(--passed-bg); color: var(--passed); }
+        .status-pill.failed { background: var(--failed-bg); color: var(--failed); }
+        .status-pill.error { background: var(--error-bg); color: var(--error); }
+        .status-pill.pending { background: #f3f4f6; color: #6b7280; }
+
+        .reasoning { color: var(--text-muted); font-size: 12px; font-style: italic; }
+        .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); text-align: center; color: var(--text-muted); font-size: 12px; }
+
+        @media print {
+            body { padding: 20px; }
+            .tc-card { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Execution Report</h1>
+    <div class="meta">
+        <span>Run ID: <strong>{{ report.run_id }}</strong></span>
+        <span>URL: <strong>{{ report.url }}</strong></span>
+        <span>Date: <strong>{{ report.created_at }}</strong></span>
+        <span class="overall-badge {{ report.status }}">{{ report.status | upper }}</span>
+    </div>
+
+    <div class="summary">
+        <div class="summary-box">
+            <div class="number">{{ report.test_cases | length }}</div>
+            <div class="label">Total Tests</div>
+        </div>
+        <div class="summary-box passed">
+            <div class="number">{{ report.total_passed }}</div>
+            <div class="label">Passed</div>
+        </div>
+        <div class="summary-box failed">
+            <div class="number">{{ report.total_failed }}</div>
+            <div class="label">Failed</div>
+        </div>
+        <div class="summary-box error">
+            <div class="number">{{ report.total_error }}</div>
+            <div class="label">Errors</div>
+        </div>
+    </div>
+
+    {% for tc in report.test_cases %}
+    <div class="tc-card">
+        <div class="tc-header">
+            <span class="tc-badge {{ tc.status }}">{{ tc.status | upper }}</span>
+            <span style="flex: 1;">{{ tc.description }}</span>
+            <span style="color: var(--text-muted); font-size: 12px;">{{ "%.1f"|format(tc.duration_seconds) }}s</span>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;">#</th>
+                    <th>Action</th>
+                    <th>Expected</th>
+                    <th style="width: 80px;">Status</th>
+                    <th>AI Reasoning</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for step in tc.steps %}
+                <tr>
+                    <td>{{ step.step_number }}</td>
+                    <td>{{ step.action }}</td>
+                    <td>{{ step.expected }}</td>
+                    <td><span class="status-pill {{ step.status }}">{{ step.status }}</span></td>
+                    <td class="reasoning">{{ step.ai_reasoning or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endfor %}
+
+    <div class="footer">
+        <p>Generated by AI Test Automation</p>
+        <p>Report generated at {{ report.completed_at }}</p>
+    </div>
+</body>
+</html>
